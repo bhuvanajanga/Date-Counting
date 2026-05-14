@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Date Difference Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0e0f11;
+      --surface: #16181c;
+      --surface2: #1e2026;
+      --border: #2a2d35;
+      --accent: #7DF0B2;
+      --accent-dim: rgba(125, 240, 178, 0.12);
+      --accent-glow: rgba(125, 240, 178, 0.25);
+      --text: #f0f0ec;
+      --muted: #6b7280;
+      --error: #f87171;
+    }
+
+    body {
+      font-family: 'Syne', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      background-image:
+        radial-gradient(ellipse 60% 40% at 80% 10%, rgba(125,240,178,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 10% 90%, rgba(125,240,178,0.04) 0%, transparent 50%);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 580px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.6;
+    }
+
+    .header { margin-bottom: 2rem; }
+
+    .tag {
+      display: inline-block;
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      background: var(--accent-dim);
+      border: 1px solid rgba(125,240,178,0.2);
+      padding: 4px 12px;
+      border-radius: 100px;
+      margin-bottom: 0.75rem;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      color: var(--text);
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Date inputs */
+    .inputs-row {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 1.5rem;
+    }
+
+    .field label {
+      display: block;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .field input[type="date"] {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      color-scheme: dark;
+    }
+
+    .field input[type="date"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .swap-wrap { display: flex; align-items: flex-end; padding-bottom: 1px; }
+
+    .swap-btn {
+      width: 40px;
+      height: 46px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--muted);
+      font-size: 18px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .swap-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    /* Error */
+    .error-msg {
+      font-size: 13px;
+      color: var(--error);
+      min-height: 20px;
+      margin-bottom: 1rem;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* Results */
+    .results { display: none; }
+    .results.show { display: block; }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      transition: border-color 0.2s;
+    }
+
+    .metric:hover { border-color: rgba(125,240,178,0.3); }
+
+    .metric .val {
+      font-family: 'DM Mono', monospace;
+      font-size: 24px;
+      font-weight: 500;
+      color: var(--accent);
+      display: block;
+    }
+
+    .metric .lbl {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .detail-box {
+      background: var(--accent-dim);
+      border: 1px solid rgba(125,240,178,0.2);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.9;
+    }
+
+    .detail-box .highlight {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .detail-box .accent { color: var(--accent); font-family: 'DM Mono', monospace; }
+
+    /* Breakdown section */
+    .breakdown {
+      margin-top: 1.25rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .breakdown-title {
+      padding: 10px 16px;
+      font-size: 11px;
+      font-family: 'DM Mono', monospace;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .breakdown-row:last-child { border-bottom: none; }
+
+    .breakdown-row .row-label { color: var(--muted); }
+
+    .breakdown-row .row-val {
+      font-family: 'DM Mono', monospace;
+      color: var(--text);
+    }
+
+    /* Footer */
+    .footer {
+      margin-top: 1.5rem;
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      font-family: 'DM Mono', monospace;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="tag">JS Date Calculator</div>
+    <h1>Count the <span>Days</span> Between Dates</h1>
+    <p class="subtitle">Pick a start and end date — the rest is instant.</p>
+  </div>
+
+  <div class="inputs-row">
+    <div class="field">
+      <label for="start">Start date</label>
+      <input type="date" id="start" />
+    </div>
+    <div class="swap-wrap">
+      <button class="swap-btn" onclick="swapDates()" title="Swap dates">⇄</button>
+    </div>
+    <div class="field">
+      <label for="end">End date</label>
+      <input type="date" id="end" />
+    </div>
+  </div>
+
+  <div class="error-msg" id="err"></div>
+
+  <div class="results" id="results">
+
+    <div class="metrics-grid">
+      <div class="metric">
+        <span class="val" id="r-days">0</span>
+        <div class="lbl">Days</div>
+      </div>
+      <div class="metric">
+        <span class="val" id="r-weeks">0</span>
+        <div class="lbl">Weeks</div>
+      </div>
+      <div class="metric">
+        <span class="val" id="r-months">0</span>
+        <div class="lbl">Months</div>
+      </div>
+      <div class="metric">
+        <span class="val" id="r-years">0</span>
+        <div class="lbl">Years</div>
+      </div>
+    </div>
+
+    <div class="detail-box">
+      From <span class="highlight" id="d-start"></span>
+      to <span class="highlight" id="d-end"></span><br>
+      = <span class="accent" id="d-summary"></span>
+    </div>
+
+    <div class="breakdown">
+      <div class="breakdown-title">Detailed breakdown</div>
+      <div class="breakdown-row">
+        <span class="row-label">Total hours</span>
+        <span class="row-val" id="b-hours">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">Total minutes</span>
+        <span class="row-val" id="b-minutes">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">Total seconds</span>
+        <span class="row-val" id="b-seconds">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">Remaining days after full weeks</span>
+        <span class="row-val" id="b-rem-days">—</span>
+      </div>
+      <div class="breakdown-row">
+        <span class="row-label">Leap years in range</span>
+        <span class="row-val" id="b-leaps">—</span>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">Built with vanilla JS · No libraries needed</div>
+</div>
+
+<script>
+  // ── Helpers ──────────────────────────────────────────
+  function toDate(val) {
+    return new Date(val + 'T00:00:00');
+  }
+
+  function formatDate(val) {
+    return toDate(val).toLocaleDateString('en-IN', {
+      day: 'numeric', month: 'long', year: 'numeric'
+    });
+  }
+
+  function isLeapYear(year) {
+    return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
+  }
+
+  function countLeapYears(start, end) {
+    let count = 0;
+    for (let y = start.getFullYear(); y <= end.getFullYear(); y++) {
+      if (isLeapYear(y)) count++;
+    }
+    return count;
+  }
+
+  // ── Main calculate function ───────────────────────────
+  function calculate() {
+    const sv = document.getElementById('start').value;
+    const ev = document.getElementById('end').value;
+    const errEl = document.getElementById('err');
+    const resultsEl = document.getElementById('results');
+
+    // Clear error
+    errEl.textContent = '';
+
+    // Not enough input yet
+    if (!sv || !ev) {
+      resultsEl.classList.remove('show');
+      return;
+    }
+
+    const start = toDate(sv);
+    const end   = toDate(ev);
+
+    // Validate
+    if (end < start) {
+      errEl.textContent = '⚠ End date must be on or after start date.';
+      resultsEl.classList.remove('show');
+      return;
+    }
+
+    // ── Core calculations ──
+    const diffMs    = end - start;
+    const totalDays = Math.round(diffMs / (1000 * 60 * 60 * 24));
+    const fullWeeks = Math.floor(totalDays / 7);
+    const remDays   = totalDays % 7;
+    const approxMonths = Math.floor(totalDays / 30.44);
+    const approxYears  = Math.floor(totalDays / 365.25);
+    const totalHours   = totalDays * 24;
+    const totalMinutes = totalHours * 60;
+    const totalSeconds = totalMinutes * 60;
+    const leaps        = countLeapYears(start, end);
+
+    // ── Summary string ──
+    let parts = [];
+    if (approxYears > 0) parts.push(approxYears + (approxYears === 1 ? ' year' : ' years'));
+    const remAfterYears = Math.floor((totalDays - approxYears * 365.25));
+    const remMonths = Math.floor(remAfterYears / 30.44);
+    if (remMonths > 0) parts.push(remMonths + (remMonths === 1 ? ' month' : ' months'));
+    if (remDays > 0 || parts.length === 0) parts.push(remDays + (remDays === 1 ? ' day' : ' days'));
+
+    // ── Update UI ──
+    document.getElementById('r-days').textContent   = totalDays.toLocaleString();
+    document.getElementById('r-weeks').textContent  = fullWeeks.toLocaleString();
+    document.getElementById('r-months').textContent = approxMonths.toLocaleString();
+    document.getElementById('r-years').textContent  = approxYears.toLocaleString();
+
+    document.getElementById('d-start').textContent   = formatDate(sv);
+    document.getElementById('d-end').textContent     = formatDate(ev);
+    document.getElementById('d-summary').textContent = parts.join(', ');
+
+    document.getElementById('b-hours').textContent    = totalHours.toLocaleString() + ' hrs';
+    document.getElementById('b-minutes').textContent  = totalMinutes.toLocaleString() + ' min';
+    document.getElementById('b-seconds').textContent  = totalSeconds.toLocaleString() + ' sec';
+    document.getElementById('b-rem-days').textContent = remDays + (remDays === 1 ? ' day' : ' days');
+    document.getElementById('b-leaps').textContent    = leaps;
+
+    resultsEl.classList.add('show');
+  }
+
+  // ── Swap dates ────────────────────────────────────────
+  function swapDates() {
+    const s = document.getElementById('start');
+    const e = document.getElementById('end');
+    const tmp = s.value;
+    s.value = e.value;
+    e.value = tmp;
+    calculate();
+  }
+
+  // ── Event listeners ───────────────────────────────────
+  document.getElementById('start').addEventListener('change', calculate);
+  document.getElementById('end').addEventListener('change', calculate);
+
+  // Pre-fill today as end date
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('end').value = today;
+</script>
+
+</body>
+</html>
